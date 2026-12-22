@@ -10,7 +10,12 @@ implementation.
 ([routes/invitations.ts](../server/src/routes/invitations.ts),
 [pipeline/generate.ts](../server/src/pipeline/generate.ts))
 
-- FR-1.1 Input is a single free-text sentence, 1–500 chars (`GenerateRequest`).
+- FR-1.1 Input is a free-text description (`GenerateRequest`), typically one
+  sentence. A chat message holds up to 500 characters; the editor re-sends
+  the accumulated description every turn, so the description as a whole holds
+  up to 2000 (`TEXT_MAX`). A message that would pass that is not sent, and the
+  chat says the description is full. *Amended 2026-12-22: the limit was 500 on
+  the whole description, so a long chat failed without saying why.*
 - FR-1.2 The system extracts a structured `EventBrief`: event type, hosts,
   date, time, venue, city, tone, language, extra details. Facts absent from the
   sentence are `null` — never invented.
@@ -180,7 +185,9 @@ implementation.
 - FR-4.9 Around the card: a pinned bar with the seal, `details_line` (its first
   line, then the rest joined), and a «Відповісти» link to the reply card; a
   countdown, «До свята N днів» or «Свято сьогодні!», hidden when the date
-  doesn't parse or has passed; and «Маршрут», a maps search for the venue and
+  doesn't parse or has passed (a date with no year is read against the
+  invitation's first publish, `published_at`, never against today, here, in
+  the calendar file and on `/manage/:id`); and «Маршрут», a maps search for the venue and
   city, hidden when both are null (adr-019 §5.2, §9.4). The monogram is the
   first two hosts' initials from `brief.hosts` («М&А»), one letter for one
   host, and INVINTO's letter for none, so nothing new is stored (§9.2). After a
@@ -364,6 +371,14 @@ implementation.
   as its own message in the invitation's language, saying to try tomorrow,
   never the generic "try again". No BYOK bypass applies, since no key is
   spent. *Added 2026-10-29, amending adr-008.*
+- FR-9.6 The text in a request is bounded: 2000 characters for a description
+  and for each brief or copy field, 50 hosts of 300 characters each. Over it
+  the endpoint returns `400` and calls no model. The limits are on requests
+  only, not on the schemas the models fill in. *Added 2026-12-22.*
+- FR-9.7 "Per IP" means the nearest address in `X-Forwarded-For` that is not a
+  known proxy, so an address the caller writes into the header changes
+  nothing ([adr-008](decisions/adr-008-operator-cost-guardrails.md), amended
+  2026-12-22).
 
 ## FR-10 Optional AI background layer
 

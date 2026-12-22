@@ -99,6 +99,30 @@ describe("useInvitationEditor", () => {
     ]);
   });
 
+  // Every turn re-sends the whole description, so the server's limit is on the
+  // conversation, not the message. Over it, the host needs to hear why.
+  it("says the description is full rather than sending one the server refuses", async () => {
+    const generate = vi.spyOn(api, "generateInvitation").mockResolvedValue(invitation);
+    const { result } = renderHook(() => useInvitationEditor(chat));
+    const turn = "x".repeat(498); // + ". " between turns = 500 each
+
+    for (let i = 0; i < 4; i++) {
+      await act(async () => {
+        await result.current.send(turn);
+      });
+    }
+    expect(generate).toHaveBeenCalledTimes(4);
+    expect(generate.mock.calls.at(-1)?.[0]).toHaveLength(1998);
+
+    await act(async () => {
+      await result.current.send("and bring a cake");
+    });
+    expect(generate).toHaveBeenCalledTimes(4);
+    expect(result.current.messages.at(-1)).toEqual({ role: "assistant", text: chat.tooLongMsg });
+    expect(result.current.phase).toBe("active");
+    expect(result.current.invitation).toEqual(invitation);
+  });
+
   it("asks for the date when the brief has none", async () => {
     vi.spyOn(api, "generateInvitation").mockResolvedValue(dated(null));
     const { result } = renderHook(() => useInvitationEditor(chat));

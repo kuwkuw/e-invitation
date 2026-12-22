@@ -66,7 +66,9 @@ export const TASK_ROUTES: Record<Task, Route> = {
   brief_extraction: {
     primary: "openai/gpt-oss-120b",
     fallbacks: ["gemini-2.5-flash", "claude-haiku-4-5", "gemma3-4b"],
-    maxTokens: 1024,
+    // Room for a description at TEXT_MAX: the brief can repeat most of it, and
+    // JSON cut off by this cap is a failed generation.
+    maxTokens: 2048,
   },
   // Quality-sensitive: the invitation text is the product.
   copy_generation: {

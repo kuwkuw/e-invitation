@@ -10,6 +10,7 @@ export function guestFixture(
   return {
     id: "abc123",
     version: 1,
+    published_at: "2026-07-22T09:00:00.000Z",
     invitation: {
       brief: {
         event_type: "birthday",

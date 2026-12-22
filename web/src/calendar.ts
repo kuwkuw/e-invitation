@@ -57,8 +57,9 @@ function isRealDate(year: number, month: number, day: number): boolean {
   return d.getFullYear() === year && d.getMonth() === month - 1 && d.getDate() === day;
 }
 
-// No explicit year: the nearest future occurrence (an event a few hours past
-// today still counts as this year's).
+// No explicit year: the nearest occurrence after `now` (an event a few hours
+// past today still counts as this year's). `now` is when the host wrote the
+// date, so a published invitation has to pass its publish date (FR-4.9).
 function pickYear(month: number, day: number, now: Date): number {
   const candidate = new Date(now.getFullYear(), month - 1, day, 23, 59);
   return candidate.getTime() >= now.getTime() - 24 * 3600 * 1000

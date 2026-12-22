@@ -95,6 +95,7 @@ function stubApi({
         return json({
           id: ID,
           version: 1,
+          published_at: "2026-07-22T09:00:00.000Z",
           invitation: {
             brief: {
               event_type: "wedding",
@@ -160,6 +161,18 @@ describe("the dashboard's header (adr-019 §8.1)", () => {
       .replace("{n}", String(days))
       .replace("{form}", pluralForm(days, MANAGE.uk.time.dayForms));
     expect(await screen.findByText(text)).toBeTruthy();
+  });
+
+  it("shows no countdown once a year-less date has gone by", async () => {
+    vi.useFakeTimers({ now: new Date("2026-08-20T12:00:00"), toFake: ["Date"] });
+    try {
+      stubApi({ rsvps: [], date: "12 серпня" });
+      const { container } = renderManage();
+      await screen.findByRole("heading", { level: 1, name: TITLE });
+      expect(container.querySelector(".hm-countdown")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("shows no countdown when the date doesn't parse", async () => {

@@ -294,3 +294,28 @@ describe("the reply card (adr-019 §5.3)", () => {
     expect(screen.getByRole("button", { name: t.changeAnswer })).toBeDefined();
   });
 });
+
+// The brief keeps the date as the host wrote it, usually with no year. Read
+// against today, "12 серпня" becomes next year's from the second day after the
+// party; read against the publish date it stays the day it was (FR-4.9).
+describe("a year-less date once the event is over", () => {
+  it.each([
+    ["the day after", "2026-08-13T12:00:00"],
+    ["two days after", "2026-08-14T12:00:00"],
+    ["months after", "2027-02-01T12:00:00"],
+  ])("shows no countdown %s", async (_when, now) => {
+    asReturningGuest();
+    vi.useFakeTimers({ now: new Date(now), toFake: ["Date"] });
+    const { container } = renderPage();
+    expect(await screen.findByRole("button", { name: t.send })).toBeDefined();
+    expect(container.querySelector(".gr-countdown")).toBeNull();
+  });
+
+  it("still counts down before it", async () => {
+    asReturningGuest();
+    vi.useFakeTimers({ now: new Date("2026-08-02T12:00:00"), toFake: ["Date"] });
+    const { container } = renderPage();
+    expect(await screen.findByRole("button", { name: t.send })).toBeDefined();
+    expect(container.querySelector(".gr-countdown")?.textContent).toContain("10");
+  });
+});

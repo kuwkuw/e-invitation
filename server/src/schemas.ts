@@ -88,8 +88,39 @@ export const GenerateSource = z.enum(["direct", "guest", "gallery"]);
 export type GenerateSource = z.infer<typeof GenerateSource>;
 
 // API request bodies
+
+/** The most text one description or one invitation field may hold (FR-9.6).
+ *  The editor re-sends the whole description every chat turn and a turn may
+ *  add 500 characters, so this holds several. Mirrored in web/src/types.ts. */
+export const TEXT_MAX = 2000;
+const text = z.string().max(TEXT_MAX);
+
+// The limits sit on what a client sends, not on EventBrief and InvitationCopy:
+// those are also the output schemas the models are given.
+const BriefInput = EventBrief.extend({
+  event_type: text,
+  hosts: z.array(z.string().max(300)).max(50),
+  date: text.nullable(),
+  time: text.nullable(),
+  venue: text.nullable(),
+  city: text.nullable(),
+  tone: text,
+  extra_details: text.nullable(),
+});
+const InvitationInput = Invitation.extend({
+  brief: BriefInput,
+  copy: z.object({
+    title: text,
+    greeting: text,
+    body: text,
+    details_line: text,
+    rsvp_prompt: text,
+    closing: text,
+  }),
+});
+
 export const GenerateRequest = z.object({
-  text: z.string().trim().min(1).max(500),
+  text: z.string().trim().min(1).max(TEXT_MAX),
   // Absent means direct, so a client that predates this keeps working.
   source: GenerateSource.default("direct"),
 });
@@ -102,16 +133,16 @@ export const ByokProvider = z.enum(["anthropic", "gemini", "openai"]);
 export type ByokProvider = z.infer<typeof ByokProvider>;
 
 export const RegenerateFieldRequest = z.object({
-  brief: EventBrief,
+  brief: BriefInput,
   field: CopyField,
-  current_value: z.string(),
+  current_value: text,
 });
 export type RegenerateFieldRequest = z.infer<typeof RegenerateFieldRequest>;
 
 // Background generation (adr-009): server builds the image prompt from the
 // brief + tokens; the response is a stored-asset reference, never image data.
 export const BackgroundRequest = z.object({
-  brief: EventBrief,
+  brief: BriefInput,
   design: DesignTokens,
 });
 export type BackgroundRequest = z.infer<typeof BackgroundRequest>;
@@ -123,7 +154,7 @@ export type BackgroundRequest = z.infer<typeof BackgroundRequest>;
 export const InvitationId = z.string().regex(/^[A-Za-z0-9_-]{6,32}$/);
 
 export const PublishRequest = z.object({
-  invitation: Invitation,
+  invitation: InvitationInput,
   // Both present = republish (new version of an existing invitation).
   id: InvitationId.optional(),
   manage_token: z.string().optional(),

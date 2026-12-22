@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { UiStrings } from "../../i18n";
-import type { CopyField } from "../../types";
+import { type CopyField, TEXT_MAX } from "../../types";
 import { BusyDots, CloseIcon, PencilIcon, RegenerateIcon, VariantsIcon } from "./icons";
 
 type Mode = "actions" | "manual" | "variants";
@@ -97,6 +97,7 @@ export function FieldSheet({
             value={manualValue}
             onChange={(e) => setManualValue(e.target.value)}
             rows={field === "body" ? 3 : 2}
+            maxLength={TEXT_MAX}
           />
           <button
             type="button"
