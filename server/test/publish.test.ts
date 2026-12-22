@@ -58,7 +58,11 @@ describe("publish + RSVP", () => {
 
     const publicView = await app.inject({ method: "GET", url: `/api/invitations/${id}` });
     expect(publicView.statusCode).toBe(200);
-    expect(publicView.json()).toEqual({ id, version: 1, invitation });
+    // The day a year-less event date is read from (FR-4.9). First publish, not
+    // last write: a republish or a reply must not move it.
+    const { published_at } = publicView.json();
+    expect(Math.abs(Date.now() - Date.parse(published_at))).toBeLessThan(60_000);
+    expect(publicView.json()).toEqual({ id, version: 1, published_at, invitation });
     expect(publicView.body).not.toContain(manage_token);
 
     const edited = { ...invitation, copy: { ...invitation.copy, title: "Нова назва" } };

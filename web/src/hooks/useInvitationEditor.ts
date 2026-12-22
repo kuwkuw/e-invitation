@@ -3,7 +3,13 @@ import { generateBackground, generateInvitation, regenerateField } from "../api"
 import { isPastDate, isPastEventStart, parseEventStart } from "../calendar";
 import { failureMessage } from "../failureMessage";
 import type { ChatStrings } from "../i18n";
-import type { CopyField, DesignTokens, GenerateSource, Invitation } from "../types";
+import {
+  type CopyField,
+  type DesignTokens,
+  type GenerateSource,
+  type Invitation,
+  TEXT_MAX,
+} from "../types";
 
 export type Phase = "empty" | "generating" | "active";
 
@@ -108,6 +114,12 @@ export function useInvitationEditor(
     if (!text || phase === "generating") return;
     setMessages((m) => [...m, { role: "user", text }]);
     const full = description ? `${description}. ${text}` : text;
+    // The limit is on the whole conversation, which nothing on screen counts.
+    // Sending it anyway would come back as an unexplained failure.
+    if (full.length > TEXT_MAX) {
+      say(chat.tooLongMsg);
+      return;
+    }
     setPhase("generating");
     try {
       const inv = await generateInvitation(full, source);

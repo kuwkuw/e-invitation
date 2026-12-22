@@ -80,6 +80,8 @@ export interface ChatStrings {
   keyMsg: string;
   limitMsg: string;
   busyMsg: string;
+  /** The conversation has reached the length one description may have. */
+  tooLongMsg: string;
 }
 
 export interface ByokStrings {
@@ -435,6 +437,8 @@ export const UI: Record<Language, UiStrings> = {
       limitMsg:
         "Today's free generations are used up. Come back tomorrow — or add your own key via the AI key button above.",
       busyMsg: "The AI is busy right now. Please try again in a moment.",
+      tooLongMsg:
+        "That's more detail than one invitation can take in. Try a shorter message, or tap any text on the card to edit it yourself.",
     },
     byok: {
       button: "AI key",
@@ -571,6 +575,8 @@ export const UI: Record<Language, UiStrings> = {
       limitMsg:
         "Безкоштовні генерації на сьогодні вичерпано. Поверніться завтра — або додайте власний ключ через кнопку «Ключ AI» вгорі.",
       busyMsg: "AI зараз перевантажений. Спробуйте ще раз за мить.",
+      tooLongMsg:
+        "Це вже більше деталей, ніж вміщує одне запрошення. Напишіть коротше або торкніться тексту на картці, щоб змінити його самостійно.",
     },
     byok: {
       button: "Ключ AI",

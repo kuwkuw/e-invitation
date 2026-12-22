@@ -130,7 +130,8 @@ function ReadyDashboard({
   if (!published || !summary) return null;
 
   const { brief, copy } = published.invitation;
-  const eventStart = parseEventStart(brief.date, brief.time);
+  // Read against the publish date, as the guest page does (FR-4.9).
+  const eventStart = parseEventStart(brief.date, brief.time, new Date(published.published_at));
   const shareUrl = `${window.location.origin}/i/${id}`;
   const hasResponses = summary.rsvps.length > 0;
 

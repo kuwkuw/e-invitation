@@ -209,6 +209,8 @@ export function registerInvitationRoutes(app: FastifyInstance): void {
     return {
       id: record.id,
       version: record.versions.length,
+      // What a date with no year is read against (FR-4.9).
+      published_at: record.created_at,
       invitation: record.versions[record.versions.length - 1],
     };
   });

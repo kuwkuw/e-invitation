@@ -2,6 +2,10 @@
 
 export type Language = "uk" | "en";
 
+/** The most text one description or one invitation field may hold. Mirrors
+ *  `TEXT_MAX` in schemas.ts; over it the server answers 400. */
+export const TEXT_MAX = 2000;
+
 // Share-loop attribution (adr-013 §3, widened by adr-017 §7): where the host
 // arrived from. A closed enum and never the referring invitation id — what
 // adr-013 forbade is per-invitation credit, which would build the host graph
@@ -69,6 +73,9 @@ export interface PublishResult {
 export interface PublishedInvitation {
   id: string;
   version: number;
+  /** ISO time of the first publish. A brief's date usually has no year, so
+   *  read it against this, never against today (FR-4.9). */
+  published_at: string;
   invitation: Invitation;
 }
 

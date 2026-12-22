@@ -83,7 +83,9 @@ export function GuestPage({ id }: { id: string }) {
   const place = [brief.venue, brief.city].filter(Boolean).join(", ");
   // Null when the free-text date doesn't parse, which hides both the calendar
   // action and the countdown — better nothing than a wrong day.
-  const eventStart = parseEventStart(brief.date, brief.time);
+  // Read against the publish date: today would turn a party that is over into
+  // next year's (FR-4.9).
+  const eventStart = parseEventStart(brief.date, brief.time, new Date(published.published_at));
 
   function handleAddToCalendar() {
     if (!eventStart) return;
