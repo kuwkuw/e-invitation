@@ -39,6 +39,12 @@ artifacts.
      `LIMIT_BACKGROUNDS_PER_DAY`, `DAILY_BUDGET_USD`, and
      `LIMIT_RSVPS_PER_DAY` (30 guest replies per IP per UTC day). `0`
      disables one. `/healthz` reports what is in force.
+   - Optional: `TRUSTED_PROXIES`, comma-separated addresses or CIDR ranges of
+     proxies to trust beyond private networks and Cloudflare. **Check after
+     the first deploy, and after changing what sits in front of the app:**
+     open the site and find the request in the service log. `remoteAddress`
+     must be your own public IP. If it is an address of the platform's, every
+     visitor is sharing one allowance; add that address here.
 5. Deploy. Northflank rebuilds on every push to `main` (CI is built in).
 
 **Free-tier quotas**: one generation costs 3 calls (brief + copy + design).
@@ -62,8 +68,9 @@ operator-key limits above stop being the ceiling.
 
 ## What the server does differently in production
 
-- `trustProxy` is enabled, so `og:image` URLs honor `x-forwarded-proto`
-  (https) behind the platform proxy.
+- `trustProxy` lists the proxies in front, so `og:image` URLs honor
+  `x-forwarded-proto` (https) behind the platform proxy and the per-IP limits
+  count the real client (adr-008, amended).
 - When `web/dist/index.html` exists next to the server (as in the image), the
   server serves the SPA: static assets via `@fastify/static`, and any
   non-`/api` GET falls back to the SPA shell (`/`, `/create`, deep links).

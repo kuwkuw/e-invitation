@@ -22,9 +22,54 @@ import { registerUnsubscribeRoutes } from "./routes/unsubscribe.js";
 import { prerenderKey, renderShell, shellMeta } from "./seo.js";
 import { lastSnapshotAt, snapshotIntervalMinutes } from "./snapshot.js";
 
+/** The proxies allowed to say who the client is (adr-008, amended). Fastify
+ *  walks `X-Forwarded-For` from the nearest hop and takes the first address
+ *  not listed here as `request.ip`, which the per-IP allowances count. Listing
+ *  networks rather than a number of hops keeps that right with or without
+ *  Cloudflare in front.
+ *
+ *  The private ranges are the platform's own proxy. The rest is Cloudflare,
+ *  from https://www.cloudflare.com/ips/ (read 2026-12-22). A range missing
+ *  here is not a way in: its clients would share one allowance.
+ *  `TRUSTED_PROXIES` adds more without a deploy. */
+function trustedProxies(): string[] {
+  const extra = (process.env.TRUSTED_PROXIES ?? "").split(",").map((range) => range.trim());
+  return [
+    "loopback",
+    "linklocal",
+    "uniquelocal",
+    "100.64.0.0/10",
+    "173.245.48.0/20",
+    "103.21.244.0/22",
+    "103.22.200.0/22",
+    "103.31.4.0/22",
+    "141.101.64.0/18",
+    "108.162.192.0/18",
+    "190.93.240.0/20",
+    "188.114.96.0/20",
+    "197.234.240.0/22",
+    "198.41.128.0/17",
+    "162.158.0.0/15",
+    "104.16.0.0/13",
+    "104.24.0.0/14",
+    "172.64.0.0/13",
+    "131.0.72.0/22",
+    "2400:cb00::/32",
+    "2606:4700::/32",
+    "2803:f800::/32",
+    "2405:b500::/32",
+    "2405:8100::/32",
+    "2a06:98c0::/29",
+    "2c0f:f248::/32",
+    ...extra.filter(Boolean),
+  ];
+}
+
 export async function buildApp(options: { logger?: boolean } = {}): Promise<FastifyInstance> {
   // trustProxy: behind the hosting proxy (Northflank) request.protocol must
   // come from x-forwarded-proto, or og:image URLs would be built as http.
+  // Never `true`: that takes the client address from whatever the caller typed
+  // into X-Forwarded-For, and one forged header per request is unlimited use.
   // BYOK keys (ADR-006) must never reach logs: fastify's default serializers
   // don't log headers, but redact defensively for any hook that might.
   const app = Fastify({
@@ -32,7 +77,7 @@ export async function buildApp(options: { logger?: boolean } = {}): Promise<Fast
       (options.logger ?? true)
         ? { redact: { paths: ['req.headers["x-llm-key"]'], censor: "[redacted]" } }
         : false,
-    trustProxy: true,
+    trustProxy: trustedProxies(),
   });
   await app.register(cors, { origin: true });
   // Parses and serialises the one cookie the app has (adr-014 §4). No secret

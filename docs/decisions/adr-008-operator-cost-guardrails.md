@@ -87,3 +87,23 @@ Not done: **a cap per record**. It would bound one invitation's file however
 many addresses wrote to it, but once reached it locks out that invitation's
 real guests, which turns a disk problem into an outage for one host. It waits
 for a record that actually grows.
+
+## Amendment 2026-12-22: whose IP, and how much text
+
+Two gaps left the allowances weaker than they read.
+
+- **The client address was the caller's to choose.** `trustProxy: true` makes
+  `request.ip` the leftmost `X-Forwarded-For` entry, which is whatever the
+  caller sent. A new value per request was unlimited use of every allowance.
+  Fastify is now given the proxies it may believe: private networks and
+  Cloudflare's published ranges, plus `TRUSTED_PROXIES`. The client is the
+  nearest address that is none of those.
+- **Networks, not a hop count.** A count breaks when Cloudflare's proxy is
+  switched on or off, and one too low puts every visitor behind one address.
+  A missing range fails the same way, but only for the visitors it carries.
+  `CF-Connecting-IP` was not used: a request sent straight to the platform can
+  forge it.
+- **Not known from here: whether Northflank adds a public hop of its own.** It
+  isn't documented. The deployment guide has the check to run after a deploy.
+- **An allowance counted requests, not size.** One regeneration could forward
+  close to 1 MB to the provider. Request text is now bounded (FR-9.6).
